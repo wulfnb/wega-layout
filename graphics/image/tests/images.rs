@@ -1,5 +1,5 @@
 use image::ImageEncoder;
-use wega_native::images::{RasterDecodeError, RasterImageData, SvgImageData, decode_raster};
+use wega_image::{RasterDecodeError, RasterImageData, SvgImageData, decode_raster};
 
 fn png() -> Vec<u8> {
     let mut out = Vec::new();
@@ -13,14 +13,14 @@ fn png() -> Vec<u8> {
 fn svg_broker_fonts_share_only_the_same_authorized_source_and_never_fall_back() {
     use std::sync::Arc;
     let source = Arc::new(vec![
-        include_bytes!("../../vendor/blitz/blitz-dom/assets/moz-bullet-font.otf").to_vec(),
+        include_bytes!("../../../vendor/blitz/blitz-dom/assets/moz-bullet-font.otf").to_vec(),
     ]);
-    let first = wega_native::images::fonts::database(Some(&source));
-    let shared = wega_native::images::fonts::database(Some(&source));
+    let first = wega_image::fonts::database(Some(&source));
+    let shared = wega_image::fonts::database(Some(&source));
     assert!(Arc::ptr_eq(&first, &shared));
     assert_eq!(first.faces().count(), 1);
     let empty_source = Arc::new(Vec::new());
-    let empty = wega_native::images::fonts::database(Some(&empty_source));
+    let empty = wega_image::fonts::database(Some(&empty_source));
     assert_eq!(
         empty.faces().count(),
         0,
@@ -29,7 +29,7 @@ fn svg_broker_fonts_share_only_the_same_authorized_source_and_never_fall_back() 
     assert!(!Arc::ptr_eq(&first, &empty));
     assert!(Arc::ptr_eq(
         &empty,
-        &wega_native::images::fonts::database(Some(&empty_source))
+        &wega_image::fonts::database(Some(&empty_source))
     ));
 }
 

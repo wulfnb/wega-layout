@@ -3,11 +3,14 @@
 //! Extracted from the production decoder in the patched reference document.
 //! No fetch, document identity, DOM, CSP decision, path resolver or fallback
 //! network request belongs here. All callers share one process admission budget.
+#![forbid(unsafe_code)]
 mod budget;
 pub mod fonts;
 mod svg;
+mod svg_graphic;
 use std::sync::Arc;
 pub use svg::{SvgImageData, SvgIntrinsicDimensions};
+pub use svg_graphic::*;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RasterImageData {

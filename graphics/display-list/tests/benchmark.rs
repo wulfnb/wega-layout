@@ -1,12 +1,10 @@
 //! Release observations on the independent owner/pipeline, without speed claims.
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc, time::Instant};
+use wega_css_parser::StyleSheet;
+use wega_display_list::DisplayList;
 use wega_dom::{Document, DocumentMutation, DocumentView, Mutator};
 use wega_html::{HtmlDiagnostic, ParseReport, Parser, Step};
-use wega_native::{
-    css::StyleSheet,
-    display_list::DisplayList,
-    layout::{LayoutContext, Point, build_box_tree, perform_layout},
-};
+use wega_layout::{LayoutContext, Point, build_box_tree, perform_layout};
 struct Quiet;
 impl ParseReport for Quiet {
     fn warning(&self, _: HtmlDiagnostic<'_>) {}
@@ -65,13 +63,13 @@ fn independent_owner_and_native_stages_release_observations() {
         let mut tree = timed(&mut row, "style_box_tree", || {
             build_box_tree(&d, d.root(), None, &[&sheet], None).unwrap()
         });
-        let shape_start = wega_native::text::shaping_nanos();
+        let shape_start = wega_layout::text::shaping_nanos();
         timed(&mut row, "layout_including_shaping", || {
             perform_layout(&mut tree, &ctx)
         });
         row.insert(
             "shaping_subset",
-            vec![(wega_native::text::shaping_nanos() - shape_start) as f64 / 1e6],
+            vec![(wega_layout::text::shaping_nanos() - shape_start) as f64 / 1e6],
         );
         let target = d.element_by_id("r0").unwrap();
         actual_nodes = d.node_count();

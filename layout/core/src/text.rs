@@ -1,13 +1,13 @@
 //! Native typography. Parley provides font selection, Unicode shaping, bidi and
 //! line breaking; neither Blitz styles nor Blitz layout are consulted here.
-use super::css::{Color, ComputedStyle, TextAlign, WhiteSpace};
-use super::layout::{LayoutBox, LineBox, Rect};
+use crate::{Color, ComputedStyle, TextAlign, WhiteSpace};
+use crate::{LayoutBox, LineBox, Rect};
 use parley::{FontContext, LayoutContext, PositionedLayoutItem, TextStyle};
 use std::cell::{Cell, RefCell};
 use wega_dom::NodeKey;
 
 #[derive(Clone, Debug, Default, PartialEq)]
-struct TextBrush {
+pub(crate) struct TextBrush {
     node: Option<NodeKey>,
     color: Color,
     hit: bool,
@@ -83,7 +83,7 @@ pub fn register_font_bytes(
     });
 }
 
-fn text_style(
+pub(crate) fn text_style(
     style: &ComputedStyle,
     node: Option<NodeKey>,
     alpha: f32,
@@ -141,7 +141,7 @@ fn text_style(
     }
 }
 
-fn last_baseline(b: &LayoutBox) -> Option<f64> {
+pub(crate) fn last_baseline(b: &LayoutBox) -> Option<f64> {
     if let Some(line) = b.lines.last() {
         return Some(b.content_box().y + line.baseline);
     }
@@ -151,22 +151,22 @@ fn last_baseline(b: &LayoutBox) -> Option<f64> {
         .filter(|c| {
             !matches!(
                 c.style.position,
-                super::css::Position::Absolute | super::css::Position::Fixed
+                crate::Position::Absolute | crate::Position::Fixed
             )
         })
         .find_map(last_baseline)
 }
 
-fn append_inline(
+pub(crate) fn append_inline(
     builder: &mut parley::TreeBuilder<'_, TextBrush>,
     b: &LayoutBox,
     owner: Option<NodeKey>,
     alpha: f32,
 ) {
-    if b.box_type != super::layout::BoxType::Text
+    if b.box_type != crate::BoxType::Text
         && matches!(
             b.style.position,
-            super::css::Position::Absolute | super::css::Position::Fixed
+            crate::Position::Absolute | crate::Position::Fixed
         )
     {
         return;
@@ -174,29 +174,29 @@ fn append_inline(
     if b.is_atomic_inline() || b.form_state.is_some() || b.image.is_some() || b.svg.is_some() {
         let id = b.node.map(|k| k.as_u64()).unwrap_or(0);
         let vertical_align = match b.style.vertical_align {
-            super::css::VerticalAlign::Baseline => parley::VerticalAlign::default(),
-            super::css::VerticalAlign::Middle => parley::VerticalAlign::MIDDLE,
-            super::css::VerticalAlign::Top => parley::VerticalAlign::new(
+            crate::VerticalAlign::Baseline => parley::VerticalAlign::default(),
+            crate::VerticalAlign::Middle => parley::VerticalAlign::MIDDLE,
+            crate::VerticalAlign::Top => parley::VerticalAlign::new(
                 parley::AlignmentBaseline::Baseline,
                 parley::BaselineShift::Top,
             ),
-            super::css::VerticalAlign::Bottom => parley::VerticalAlign::new(
+            crate::VerticalAlign::Bottom => parley::VerticalAlign::new(
                 parley::AlignmentBaseline::Baseline,
                 parley::BaselineShift::Bottom,
             ),
-            super::css::VerticalAlign::TextTop => parley::VerticalAlign::new(
+            crate::VerticalAlign::TextTop => parley::VerticalAlign::new(
                 parley::AlignmentBaseline::TextTop,
                 parley::BaselineShift::Length(0.0),
             ),
-            super::css::VerticalAlign::TextBottom => parley::VerticalAlign::new(
+            crate::VerticalAlign::TextBottom => parley::VerticalAlign::new(
                 parley::AlignmentBaseline::TextBottom,
                 parley::BaselineShift::Length(0.0),
             ),
-            super::css::VerticalAlign::Sub => parley::VerticalAlign::new(
+            crate::VerticalAlign::Sub => parley::VerticalAlign::new(
                 parley::AlignmentBaseline::Baseline,
                 parley::BaselineShift::Sub,
             ),
-            super::css::VerticalAlign::Super => parley::VerticalAlign::new(
+            crate::VerticalAlign::Super => parley::VerticalAlign::new(
                 parley::AlignmentBaseline::Baseline,
                 parley::BaselineShift::Super,
             ),
@@ -208,8 +208,8 @@ fn append_inline(
             height: (b.border_box.height + b.margin.top + b.margin.bottom) as f32,
             kind: parley::InlineBoxKind::InFlow,
             baseline: if b.is_atomic_inline()
-                && b.style.overflow_x == super::css::Overflow::Visible
-                && b.style.overflow_y == super::css::Overflow::Visible
+                && b.style.overflow_x == crate::Overflow::Visible
+                && b.style.overflow_y == crate::Overflow::Visible
             {
                 last_baseline(b).map(|y| (b.margin.top + y - b.border_box.y) as f32)
             } else {
@@ -219,28 +219,28 @@ fn append_inline(
         });
         return;
     }
-    let owner = if b.box_type == super::layout::BoxType::Text {
+    let owner = if b.box_type == crate::BoxType::Text {
         owner.or(b.node)
     } else {
         b.node.or(owner)
     };
     let alpha = alpha
-        * if b.box_type == super::layout::BoxType::Text {
+        * if b.box_type == crate::BoxType::Text {
             1.0
         } else {
             b.style.opacity
         };
     let mut style = text_style(&b.style, owner, alpha);
     // A <br> is a forced break even under normal whitespace collapsing.
-    if b.text_content.as_deref() == Some("\n") && b.box_type != super::layout::BoxType::Text {
+    if b.text_content.as_deref() == Some("\n") && b.box_type != crate::BoxType::Text {
         style.white_space_collapse = parley::WhiteSpaceCollapse::Preserve;
     }
     builder.push_style_span(style);
     // Horizontal margin, border and padding of an inline element occupy line
     // space at its start and end; reserve it with empty spacer boxes.
-    let edges = if b.box_type == super::layout::BoxType::Inline {
+    let edges = if b.box_type == crate::BoxType::Inline {
         let (fs, rfs) = (b.style.font_size, b.style.root_font_size);
-        let side = |m: &super::css::Length, p: &super::css::Length, border: f64| {
+        let side = |m: &crate::Length, p: &crate::Length, border: f64| {
             (m.resolve(0.0, fs, rfs) + p.resolve(0.0, fs, rfs) + border) as f32
         };
         (
@@ -392,7 +392,7 @@ pub fn shape_inline_with_style(
                             });
                         }
                         PositionedLayoutItem::InlineBox(ibox) => {
-                            inline_boxes.push(super::layout::PositionedInlineBox {
+                            inline_boxes.push(crate::PositionedInlineBox {
                                 id: ibox.id,
                                 rect: Rect {
                                     x: ibox.x as f64,

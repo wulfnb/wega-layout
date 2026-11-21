@@ -1,5 +1,5 @@
 //! Shared native control presentation. The document retains the sole editor state.
-use crate::layout::LayoutBox;
+use crate::LayoutBox;
 use wega_dom::{NodeKey, layout::Rect};
 
 /// A borrowed view of a live control; no retained editor or DOM copy.
@@ -12,7 +12,7 @@ pub struct ControlView<'a> {
     pub placeholder: Option<&'a str>,
 }
 pub fn sync<'a>(b: &mut LayoutBox, control: &impl Fn(NodeKey) -> Option<ControlView<'a>>) {
-    use crate::layout::FormControlKind;
+    use crate::FormControlKind;
     if let Some(node_key) = b.node
         && let Some(input) = control(node_key)
     {
@@ -46,7 +46,7 @@ pub fn sync<'a>(b: &mut LayoutBox, control: &impl Fn(NodeKey) -> Option<ControlV
                 if !disp.is_empty() {
                     let mut child_style = b.style.clone();
                     if is_ph {
-                        child_style.color = crate::css::Color {
+                        child_style.color = crate::Color {
                             r: 117,
                             g: 117,
                             b: 117,
@@ -54,7 +54,7 @@ pub fn sync<'a>(b: &mut LayoutBox, control: &impl Fn(NodeKey) -> Option<ControlV
                         };
                     }
                     let mut text_child =
-                        LayoutBox::new(Some(node_key), crate::layout::BoxType::Text, child_style);
+                        LayoutBox::new(Some(node_key), crate::BoxType::Text, child_style);
                     text_child.text_content = Some(disp);
                     b.children.push(text_child);
                 }
@@ -67,7 +67,7 @@ pub fn sync<'a>(b: &mut LayoutBox, control: &impl Fn(NodeKey) -> Option<ControlV
 }
 
 pub fn decorate<'a>(b: &mut LayoutBox, control: &impl Fn(NodeKey) -> Option<ControlView<'a>>) {
-    use crate::layout::FormControlKind;
+    use crate::FormControlKind;
     if let Some(input) = b.node.and_then(control)
         && let Some(full_text) = input.value
     {

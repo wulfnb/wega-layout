@@ -1,7 +1,8 @@
 //! Resources and control state supplied by the single document owner.
 //! Fetch authorization and document lifecycle remain embedding-browser policy.
-use crate::{css::StyleSheet, layout::LayoutBox};
+use crate::LayoutBox;
 pub use parley::FontContext;
+use wega_css_parser::StyleSheet;
 use wega_dom::{DocumentView, MutationClock, input::FocusState};
 pub trait NativeResources: DocumentView + MutationClock + FocusState {
     fn native_state_generation(&self) -> u64 {

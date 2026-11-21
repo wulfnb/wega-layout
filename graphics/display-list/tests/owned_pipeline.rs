@@ -1,12 +1,10 @@
 //! End-to-end algorithm slice with one Wega owner and no reference document.
 use std::{cell::RefCell, rc::Rc};
+use wega_css_parser::StyleSheet;
+use wega_display_list::DisplayList;
 use wega_dom::{Document, DocumentMutation, DocumentView, Mutator, NodeView};
 use wega_html::{HtmlDiagnostic, ParseReport, Parser, Step};
-use wega_native::{
-    css::StyleSheet,
-    display_list::DisplayList,
-    layout::{LayoutContext, Point, build_box_tree, perform_layout},
-};
+use wega_layout::{LayoutContext, Point, build_box_tree, perform_layout};
 struct Quiet;
 impl ParseReport for Quiet {
     fn warning(&self, _: HtmlDiagnostic<'_>) {}
@@ -103,8 +101,9 @@ fn dependency_graph_excludes_reference_runtime_for_normal_and_test_builds() {
             "tree",
             "--locked",
             "--offline",
+            // Depends on every CSS, layout and image crate of the native pipeline.
             "-p",
-            "wega-native",
+            "wega-display-list",
             "-e",
             "normal,build,dev",
             "--prefix",
