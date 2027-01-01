@@ -1,0 +1,47 @@
+name: Fuzzing
+# Weekly and by hand, never on a push: see fuzz/run.sh for the limits and for local use.
+on:
+  schedule:
+    - cron: '41 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: Time per target
+        type: number
+        default: 600
+permissions:
+  contents: read
+concurrency:
+  group: fuzz-${{ github.ref }}
+jobs:
+  fuzz:
+    name: Fuzz (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [raster]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      TARGET: ${{ matrix.target }}
+      SECONDS_PER_TARGET: ${{ inputs.seconds || 600 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-fuzz@0.13.2
+      - name: Native libraries
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libfontconfig1-dev libfreetype6-dev
+      - name: Install the pinned nightly toolchain
+        run: rustup toolchain install "$(cat fuzz/nightly)" --profile minimal
+      - name: Fuzz
+        run: fuzz/run.sh "$TARGET" "$SECONDS_PER_TARGET"
+      - name: Keep the failing input
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: fuzz-${{ matrix.target }}
+          path: fuzz/artifacts
+          if-no-files-found: ignore

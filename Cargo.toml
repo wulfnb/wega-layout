@@ -12,7 +12,7 @@ members = [
     "layout/table",
     "layout/text",
 ]
-exclude = ["vendor"]
+exclude = ["fuzz", "vendor"]
 
 [profile.dev]
 debug = 0
