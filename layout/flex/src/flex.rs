@@ -194,7 +194,8 @@ pub fn layout_flex(b: &mut LayoutBox, cb: Rect, positioned: Rect, ctx: &LayoutCo
             constrained_height(b, content, cb, ctx)
         };
         let target_space = (available - margin_sum - main_gap * (line.len() - 1) as f64).max(0.0);
-        let growing = target_space > line.iter().map(|i| bases[*i]).sum::<f64>();
+        let initial_free = target_space - line.iter().map(|i| bases[*i]).sum::<f64>();
+        let growing = initial_free > 0.0;
         for i in &line {
             sizes[*i] = bases[*i];
             frozen[*i] = false;
@@ -207,6 +208,24 @@ pub fn layout_flex(b: &mut LayoutBox, cb: Rect, positioned: Rect, ctx: &LayoutCo
                     .iter()
                     .map(|i| if frozen[*i] { sizes[*i] } else { bases[*i] })
                     .sum::<f64>();
+            // Factors that add up to less than 1 take only that part of the space (§9.7).
+            let share: f64 = line
+                .iter()
+                .filter(|i| !frozen[**i])
+                .map(|i| {
+                    let style = &b.children[*i].style;
+                    if growing {
+                        style.flex_grow
+                    } else {
+                        style.flex_shrink
+                    }
+                })
+                .sum();
+            let free = if share < 1.0 && (initial_free * share).abs() < free.abs() {
+                initial_free * share
+            } else {
+                free
+            };
             let factors: f64 = line
                 .iter()
                 .filter(|i| !frozen[**i])

@@ -87,8 +87,7 @@ pub(crate) fn break_beside_floats(
                 let state = lines.state_mut();
                 state.set_line_x((left - origin.x) as f32);
                 state.set_line_y(top - origin.y);
-                // The slack is the one of `shape_inline_with_style`.
-                state.set_line_max_advance(((right - left).max(0.0) + 0.5) as f32);
+                state.set_line_max_advance(((right - left).max(0.0) + crate::SLACK) as f32);
                 match lines.break_next() {
                     Some(YieldData::LineBreak(line)) => break Some(line.metrics),
                     Some(YieldData::InlineBoxBreak(at)) => {
@@ -134,11 +133,12 @@ pub(crate) fn break_beside_floats(
                 let free = area.floats.edges(origin, top, top + tall.max(0.01));
                 let narrowed = free.0 > origin.x || free.1 < origin.right();
                 let broken_for = area.floats.edges(origin, top, top + height.max(0.01));
-                let down = if narrowed && used > free.1 - free.0 + 0.5 && free == broken_for {
-                    area.floats.next_bottom(top)
-                } else {
-                    None
-                };
+                let down =
+                    if narrowed && used > free.1 - free.0 + crate::SLACK && free == broken_for {
+                        area.floats.next_bottom(top)
+                    } else {
+                        None
+                    };
                 if down.is_some() || (tall > height && free != broken_for) {
                     top = down.unwrap_or(top);
                     height = if down.is_some() { strut } else { tall };

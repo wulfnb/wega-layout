@@ -409,6 +409,10 @@ fn has_atomic(b: &LayoutBox) -> bool {
             || b.children.iter().any(has_atomic))
 }
 
+/// Content measured at its max-content width must not wrap from float rounding when laid out
+/// at exactly that width. Lines are aligned in the width with this slack, so it is invisible.
+pub(crate) const SLACK: f64 = 1.0 / 64.0;
+
 /// Shape and break `children` into lines, beside the floats of `area`.
 pub fn shape_inline_beside_floats(
     children: &[LayoutBox],
@@ -432,8 +436,6 @@ pub fn shape_inline_beside_floats(
         }
         let ends_with_break = shaped.ends_with_break;
         let shaped = &mut shaped.layout;
-        // Half a pixel of slack: content measured at its max-content width must
-        // not wrap from float rounding when laid out at exactly that width.
         let mut placed = Default::default();
         let mut height = 0.0;
         match area {
@@ -443,7 +445,7 @@ pub fn shape_inline_beside_floats(
             }
             None => break_lines(
                 shaped,
-                (width.max(0.0) + 0.5) as f32,
+                (width.max(0.0) + SLACK) as f32,
                 align,
                 style.is_some_and(|s| s.text_balance),
             ),
