@@ -27,7 +27,8 @@ To build the browser against a local checkout of this repository, use
 
 ## Release
 
-1. Merge to `main` and wait for CI.
+1. Merge to `main` and wait for CI. Tag only a commit whose "Wega with this change" job passed:
+   it builds the browser with this repository's commit and runs the engine suite on Linux.
 2. Tag the commit: `git tag vX.Y.Z && git push origin vX.Y.Z`. Never move a published tag.
 3. Update the repositories that depend on it, in order, then `wega` with `scripts/bump-module.py`.
 
