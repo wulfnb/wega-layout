@@ -50,9 +50,7 @@ fn check(css: &str, body: &str, expected: &[(&str, [f64; 4])]) {
     for (id, expected) in expected {
         let key = document.element_by_id(id).expect("the element exists");
         let rects = list.node_rects(key);
-        let actual = rects
-            .first()
-            .map(|r| [r.x, r.y, r.width, r.height].map(|n| n as f64));
+        let actual = rects.first().map(|r| [r.x, r.y, r.width, r.height]);
         let near = |actual: [f64; 4]| {
             let pairs = actual.iter().zip(expected);
             rects.len() == 1 && pairs.into_iter().all(|(a, b)| (a - b).abs() < 0.02)
