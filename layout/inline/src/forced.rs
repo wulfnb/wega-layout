@@ -173,7 +173,7 @@ fn has_positioned(b: &LayoutBox) -> bool {
 fn has_fixed(b: &LayoutBox) -> bool {
     b.children
         .iter()
-        .any(|c| c.style.position == Position::Fixed || has_fixed(c))
+        .any(|c| c.is_viewport_fixed() || has_fixed(c))
 }
 
 /// Whether a height in `b` is a percentage of its automatic height.

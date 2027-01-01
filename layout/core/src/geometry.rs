@@ -29,7 +29,7 @@ pub fn translate_tree(b: &mut LayoutBox, dx: f64, dy: f64) {
         }
     }
     for c in &mut b.children {
-        if c.style.position != Position::Fixed {
+        if !c.is_viewport_fixed() {
             translate_tree(c, dx, dy);
         }
     }
@@ -40,7 +40,7 @@ pub fn update_overflow(b: &mut LayoutBox) {
     let mut width = content.width;
     let mut height = content.height;
     for c in &b.children {
-        if c.style.position == Position::Fixed {
+        if c.is_viewport_fixed() {
             continue;
         }
         // Text and inline boxes that no line holds, such as collapsed white space, were never
