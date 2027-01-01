@@ -112,3 +112,36 @@ fn svg_ignores_injected_external_resolvers_and_preserves_intrinsic_viewbox_rules
     .unwrap();
     assert!(hidden.intrinsic_dimensions.degenerate_view_box);
 }
+
+#[test]
+fn shapes_of_absurd_size_are_refused_before_they_become_curves() {
+    let svg = |shape: &str| {
+        let text = format!(
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 10'><defs>{shape}</defs></svg>"
+        );
+        wega_image::decode_svg(text.as_bytes()).is_some()
+    };
+    let huge = "9".repeat(56);
+    for shape in [
+        format!("<path d='M0 0L3 {huge}A1 2 30 0 1 9 9Z'/>"),
+        format!("<path d='M0 0A1 2 30 0 1 9-{huge}'/>"),
+        "<path d='M0 0A1e55 2 30 0 1 9 9'/>".into(),
+        "<path d='M0 0a1 2 30 0 1 9 .5E+56'/>".into(),
+        "<circle r='3e38'/>".into(),
+        "<ellipse rx='1' ry='3e38'/>".into(),
+        "<rect width='3e38' height='9' rx='2e38'/>".into(),
+        "<symbol viewBox='0 0 3e38 1'/>".into(),
+    ] {
+        assert!(!svg(&shape), "{shape} was accepted");
+    }
+    for shape in [
+        "<path d='M0 0A1 2 30 0 1 9 9Z'/>",
+        "<path d='M1e3-1E3a5.5.3-4 010-.1'/>",
+        "<path d='M0 0A1000000 1000000 0 0 1 999999 1'/>",
+        "<circle r='2em'/>",
+        "<rect width='50%' height='1e-60' rx='1ex'/>",
+        "<path id='99999999999999999999' d='M0 0L1 1'/>",
+    ] {
+        assert!(svg(shape), "{shape} was refused");
+    }
+}

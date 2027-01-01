@@ -84,6 +84,66 @@ pub struct SvgImageData {
     pub intrinsic_dimensions: SvgIntrinsicDimensions,
 }
 
+/// The largest number allowed in a shape. An arc becomes more curves the larger it is, without
+/// a limit in the SVG libraries; at this size a whole ellipse still takes fewer than 100.
+const MAX_GEOMETRY: f64 = 1e9;
+
+fn geometry_in_range(doc: &roxmltree::Document) -> bool {
+    doc.descendants()
+        .flat_map(|node| node.attributes())
+        .filter(|attribute| {
+            matches!(
+                attribute.name(),
+                "d" | "x"
+                    | "y"
+                    | "width"
+                    | "height"
+                    | "cx"
+                    | "cy"
+                    | "r"
+                    | "rx"
+                    | "ry"
+                    | "viewBox"
+                    | "font-size"
+            )
+        })
+        .all(|attribute| largest_number(attribute.value()) <= MAX_GEOMETRY)
+}
+
+/// The largest magnitude among the numbers in a path, a list or a length. Signs and units do
+/// not matter here, and an `e` without digits after it is a unit.
+fn largest_number(text: &str) -> f64 {
+    let bytes = text.as_bytes();
+    let digits = |mut at: usize| {
+        while bytes.get(at).is_some_and(u8::is_ascii_digit) {
+            at += 1;
+        }
+        at
+    };
+    let (mut at, mut largest) = (0, 0.0_f64);
+    while at < bytes.len() {
+        let start = at;
+        at = digits(at);
+        if bytes.get(at) == Some(&b'.') {
+            at = digits(at + 1);
+        }
+        if at == start {
+            at += 1;
+            continue;
+        }
+        if matches!(bytes.get(at), Some(b'e' | b'E')) {
+            let sign = usize::from(matches!(bytes.get(at + 1), Some(b'+' | b'-')));
+            let end = digits(at + 1 + sign);
+            if end > at + 1 + sign {
+                at = end;
+            }
+        }
+        // A lone "." is not a number.
+        largest = largest.max(text[start..at].parse().unwrap_or(0.0));
+    }
+    largest
+}
+
 #[derive(Default)]
 struct SvgBudget {
     pixels: std::sync::atomic::AtomicU64,
@@ -141,6 +201,9 @@ impl SvgImageData {
         };
         let doc = roxmltree::Document::parse_with_options(text, xml_options)
             .map_err(usvg::Error::ParsingFailed)?;
+        if !geometry_in_range(&doc) {
+            return Err(usvg::Error::InvalidSize);
+        }
         let nodes = doc.descendants().count();
         budget
             .nodes

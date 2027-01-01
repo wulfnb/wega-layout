@@ -1,0 +1,30 @@
+# Its own workspace: fuzzing needs nightly Rust, the modules are built with stable.
+[workspace]
+
+[package]
+name = "wega-layout-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "MPL-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+wega-image = { path = "../graphics/image" }
+
+[[bin]]
+name = "raster"
+path = "fuzz_targets/raster.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "svg"
+path = "fuzz_targets/svg.rs"
+test = false
+doc = false
+bench = false
