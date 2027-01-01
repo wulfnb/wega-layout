@@ -1968,7 +1968,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wega-css-cache"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.0#da449f7ce17638c744e214fe80dc544758c51814"
+source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.1#bb89bb348a96cf13bb95212b78f8210f5f3a5d40"
 dependencies = [
  "wega-css-selectors",
 ]
@@ -1976,7 +1976,7 @@ dependencies = [
 [[package]]
 name = "wega-css-invalidation"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.0#da449f7ce17638c744e214fe80dc544758c51814"
+source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.1#bb89bb348a96cf13bb95212b78f8210f5f3a5d40"
 dependencies = [
  "wega-css-selectors",
 ]
@@ -1984,7 +1984,7 @@ dependencies = [
 [[package]]
 name = "wega-css-parser"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.0#da449f7ce17638c744e214fe80dc544758c51814"
+source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.1#bb89bb348a96cf13bb95212b78f8210f5f3a5d40"
 dependencies = [
  "cssparser",
  "wega-css-cache",
@@ -1995,7 +1995,7 @@ dependencies = [
 [[package]]
 name = "wega-css-selectors"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.0#da449f7ce17638c744e214fe80dc544758c51814"
+source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.1#bb89bb348a96cf13bb95212b78f8210f5f3a5d40"
 dependencies = [
  "cssparser",
  "wega-dom",
@@ -2004,7 +2004,7 @@ dependencies = [
 [[package]]
 name = "wega-css-values"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.0#da449f7ce17638c744e214fe80dc544758c51814"
+source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.1#bb89bb348a96cf13bb95212b78f8210f5f3a5d40"
 dependencies = [
  "cssparser",
  "kurbo",
@@ -2162,7 +2162,7 @@ dependencies = [
 [[package]]
 name = "wega-style"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.0#da449f7ce17638c744e214fe80dc544758c51814"
+source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.1#bb89bb348a96cf13bb95212b78f8210f5f3a5d40"
 dependencies = [
  "kurbo",
  "wega-css-cache",

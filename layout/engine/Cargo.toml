@@ -14,4 +14,4 @@ wega-layout-block = { path = "../block" }
 wega-layout-flex = { path = "../flex" }
 wega-layout-grid = { path = "../grid" }
 wega-layout-table = { path = "../table" }
-wega-css-values = { git = "https://github.com/wulfnb/wega-css", tag = "v0.1.0" }
+wega-css-values = { git = "https://github.com/wulfnb/wega-css", tag = "v0.1.1" }
