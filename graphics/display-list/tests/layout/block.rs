@@ -188,3 +188,35 @@ fn elements_without_a_box_take_no_space() {
         ],
     );
 }
+
+#[test]
+fn a_control_of_automatic_width_fits_its_content_whatever_its_display() {
+    let css = "button { border: 0; padding: 0 10px; margin: 0; height: 20px }
+        i { display: block; width: 50px; height: 5px }";
+    for display in ["block", "flex", "grid"] {
+        check(
+            &format!(
+                "{css} #a, #b {{ display: {display} }} #b {{ position: absolute; inset: 40px 0 auto }}"
+            ),
+            "<button id=a><i></i></button><button id=b><i></i></button>",
+            &[
+                ("a", [0.0, 0.0, 70.0, 20.0]),
+                ("b", [0.0, 40.0, 70.0, 20.0]),
+            ],
+        );
+    }
+    // Stretched items are not automatic.
+    check(
+        &format!("{css} #p {{ display: flex; flex-direction: column; width: 300px }}"),
+        "<div id=p><button id=a><i></i></button></div>",
+        &[("a", [0.0, 0.0, 300.0, 20.0])],
+    );
+    // Content wider than the line still wraps to it.
+    check(
+        &format!(
+            "{css} #p {{ width: 90px }} #a {{ display: block }} i {{ display: inline-block }}"
+        ),
+        "<div id=p><button id=a><i></i><i></i></button></div>",
+        &[("a", [0.0, 0.0, 90.0, 20.0])],
+    );
+}
