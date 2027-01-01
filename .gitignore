@@ -1,0 +1,6 @@
+/target
+/v8-spike/target
+/.cargo/config.toml
+__pycache__/
+*.pyc
+.DS_Store

@@ -10,7 +10,7 @@ import tempfile
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-VENDOR = ROOT / 'engines/vendor'
+VENDOR = ROOT / 'vendor'
 
 
 def verify(cache=None, vendor=VENDOR):

@@ -11,4 +11,4 @@ description = "Flexbox layout"
 wega-layout-core = { path = "../core" }
 wega-layout-inline = { path = "../inline" }
 wega-layout-block = { path = "../block" }
-wega-css-values = { path = "../../css/values" }
+wega-css-values = { git = "https://github.com/wulfnb/wega-css", tag = "v0.1.0" }

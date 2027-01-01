@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = [
+    "graphics/display-list",
+    "graphics/image",
+    "layout/block",
+    "layout/core",
+    "layout/engine",
+    "layout/flex",
+    "layout/grid",
+    "layout/inline",
+    "layout/table",
+    "layout/text",
+]
+exclude = ["vendor"]
+
+[profile.dev]
+debug = 0
+incremental = false
+
+# Cargo applies patches only from the top-level workspace: wega repeats these.
+[patch.crates-io]
+anyrender_skia = { path = "vendor/blitz/anyrender_skia" }
+skia-bindings = { path = "vendor/blitz/skia-bindings" }

@@ -10,6 +10,6 @@ description = "Inline formatting context and intrinsic sizing"
 [dependencies]
 wega-layout-core = { path = "../core" }
 wega-layout-text = { path = "../text" }
-wega-css-values = { path = "../../css/values" }
-wega-style = { path = "../../css/style-engine" }
-wega-dom = { path = "../../dom/core" }
+wega-css-values = { git = "https://github.com/wulfnb/wega-css", tag = "v0.1.0" }
+wega-style = { git = "https://github.com/wulfnb/wega-css", tag = "v0.1.0" }
+wega-dom = { git = "https://github.com/wulfnb/wega-dom", tag = "v0.1.0" }

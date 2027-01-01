@@ -1,0 +1,7 @@
+wega-layout — Copyright 2026 Noufal Babu A S and contributors
+
+Licensed under the Mozilla Public License, Version 2.0; see LICENSE or
+https://mozilla.org/MPL/2.0/. Part of Wega: https://github.com/wulfnb/wega
+
+vendor/blitz holds skia-bindings 0.153.3 (MIT), anyrender_skia 0.12.0 (MIT OR Apache-2.0) and
+their patches. Skia is BSD-3-Clause. License texts are in vendor/blitz/licenses.
