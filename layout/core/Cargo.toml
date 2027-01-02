@@ -17,4 +17,4 @@ peniko = "=0.6.1"
 wega-css-values = { git = "https://github.com/wulfnb/wega-css", tag = "v0.2.1" }
 wega-style = { git = "https://github.com/wulfnb/wega-css", tag = "v0.2.1" }
 wega-dom = { git = "https://github.com/wulfnb/wega-dom", tag = "v0.1.2" }
-parley = { version = "=0.12.0", features = ["system", "complex-scripts"] }
+parley = { version = "=0.14.0", features = ["system", "complex-scripts"] }

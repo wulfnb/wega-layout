@@ -15,7 +15,7 @@ usvg = "=0.48.1"
 svgtypes = "=0.16.1"
 kurbo = "=0.13.1"
 peniko = "=0.6.1"
-parley = { version = "=0.12.0", features = ["system", "complex-scripts"] }
+parley = { version = "=0.14.0", features = ["system", "complex-scripts"] }
 image = { version = "0.25.6", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 flate2 = "1"
 
