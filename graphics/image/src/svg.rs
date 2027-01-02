@@ -84,6 +84,128 @@ pub struct SvgImageData {
     pub intrinsic_dimensions: SvgIntrinsicDimensions,
 }
 
+/// The largest number allowed in a shape. An arc becomes more curves the larger it is, without
+/// a limit in the SVG libraries; at this size a whole ellipse still takes fewer than 100.
+const MAX_GEOMETRY: f64 = 1e9;
+
+fn geometry_in_range(doc: &roxmltree::Document) -> bool {
+    let mut relative = false;
+    let small = doc
+        .descendants()
+        .flat_map(|node| node.attributes())
+        .filter(|attribute| {
+            matches!(
+                attribute.name(),
+                "d" | "x"
+                    | "y"
+                    | "width"
+                    | "height"
+                    | "cx"
+                    | "cy"
+                    | "r"
+                    | "rx"
+                    | "ry"
+                    | "viewBox"
+                    | "font-size"
+            )
+        })
+        .all(|attribute| {
+            let value = attribute.value().to_ascii_lowercase();
+            relative |=
+                attribute.name() != "font-size" && (value.contains("em") || value.contains("ex"));
+            largest_number(&value) <= MAX_GEOMETRY
+        });
+    small && (!relative || largest_font(doc) <= MAX_GEOMETRY)
+}
+
+/// No text of the document can have a larger font than this: the largest absolute size, made
+/// larger by the largest relative size on every level.
+fn largest_font(doc: &roxmltree::Document) -> f64 {
+    let (mut absolute, mut relative) = (16.0_f64, 1.0_f64);
+    let mut add = |text: &str| {
+        // The separate words of "font: bold 2em/1.5 serif", with the unit after its number.
+        for word in text.split(|c: char| c.is_whitespace() || "/,:!".contains(c)) {
+            let size = largest_number(word);
+            if word.ends_with('%') {
+                relative = relative.max(size / 100.0);
+            } else if word.ends_with("em") || word.ends_with("ex") {
+                relative = relative.max(size);
+            } else if word.contains("large") {
+                relative = relative.max(1.2_f64.powi(3));
+            } else {
+                absolute = absolute.max(size);
+            }
+        }
+    };
+    let (mut elements, mut depth, mut reused) = (0, 0, false);
+    for node in doc.descendants() {
+        if let Some(size) = node.attribute("font-size") {
+            add(&size.to_ascii_lowercase());
+        }
+        let css = if node.is_text() {
+            node.parent()
+                .filter(|parent| parent.tag_name().name() == "style")
+                .and(node.text())
+        } else {
+            node.attribute("style")
+        };
+        let css = without_comments(&css.unwrap_or_default().to_ascii_lowercase());
+        for (at, _) in css.match_indices("font") {
+            add(css[at..].split([';', '}']).next().unwrap_or_default());
+        }
+        if node.is_element() {
+            elements += 1;
+            depth = depth.max(node.ancestors().count());
+            reused |= node.tag_name().name() == "use";
+        }
+    }
+    // Elements that are used elsewhere may be nested deeper than they are written.
+    let levels = if reused { elements } else { depth };
+    absolute * relative.powi(i32::try_from(levels).unwrap_or(i32::MAX))
+}
+
+fn without_comments(css: &str) -> String {
+    let mut parts = css.split("/*");
+    let first = parts.next().unwrap_or_default().to_owned();
+    parts.fold(first, |kept, part| {
+        kept + " " + part.split_once("*/").map_or("", |(_, rest)| rest)
+    })
+}
+
+/// The largest magnitude among the numbers in a path, a list or a length. Signs and units do
+/// not matter here, and an `e` without digits after it is a unit.
+fn largest_number(text: &str) -> f64 {
+    let bytes = text.as_bytes();
+    let digits = |mut at: usize| {
+        while bytes.get(at).is_some_and(u8::is_ascii_digit) {
+            at += 1;
+        }
+        at
+    };
+    let (mut at, mut largest) = (0, 0.0_f64);
+    while at < bytes.len() {
+        let start = at;
+        at = digits(at);
+        if bytes.get(at) == Some(&b'.') {
+            at = digits(at + 1);
+        }
+        if at == start {
+            at += 1;
+            continue;
+        }
+        if matches!(bytes.get(at), Some(b'e' | b'E')) {
+            let sign = usize::from(matches!(bytes.get(at + 1), Some(b'+' | b'-')));
+            let end = digits(at + 1 + sign);
+            if end > at + 1 + sign {
+                at = end;
+            }
+        }
+        // A lone "." is not a number.
+        largest = largest.max(text[start..at].parse().unwrap_or(0.0));
+    }
+    largest
+}
+
 #[derive(Default)]
 struct SvgBudget {
     pixels: std::sync::atomic::AtomicU64,
@@ -141,6 +263,9 @@ impl SvgImageData {
         };
         let doc = roxmltree::Document::parse_with_options(text, xml_options)
             .map_err(usvg::Error::ParsingFailed)?;
+        if !geometry_in_range(&doc) {
+            return Err(usvg::Error::InvalidSize);
+        }
         let nodes = doc.descendants().count();
         budget
             .nodes

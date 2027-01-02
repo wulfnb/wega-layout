@@ -1296,7 +1296,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wega-dom"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-dom?tag=v0.1.0#8b5bbd74e6a842fb254b0c4934963222a30ebdc0"
+source = "git+https://github.com/wulfnb/wega-dom?tag=v0.1.2#1c77ee6f9fcfe8f1b526498c3eb45580f031cd71"
 dependencies = [
  "html5ever",
  "url",

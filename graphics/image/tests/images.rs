@@ -112,3 +112,70 @@ fn svg_ignores_injected_external_resolvers_and_preserves_intrinsic_viewbox_rules
     .unwrap();
     assert!(hidden.intrinsic_dimensions.degenerate_view_box);
 }
+
+#[test]
+fn shapes_of_absurd_size_are_refused_before_they_become_curves() {
+    let svg = |shape: &str| {
+        let text = format!(
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 10'><defs>{shape}</defs></svg>"
+        );
+        wega_image::decode_svg(text.as_bytes()).is_some()
+    };
+    let huge = "9".repeat(56);
+    for shape in [
+        format!("<path d='M0 0L3 {huge}A1 2 30 0 1 9 9Z'/>"),
+        format!("<path d='M0 0A1 2 30 0 1 9-{huge}'/>"),
+        "<path d='M0 0A1e55 2 30 0 1 9 9'/>".into(),
+        "<path d='M0 0a1 2 30 0 1 9 .5E+56'/>".into(),
+        "<circle r='3e38'/>".into(),
+        "<ellipse rx='1' ry='3e38'/>".into(),
+        "<rect width='3e38' height='9' rx='2e38'/>".into(),
+        "<symbol viewBox='0 0 3e38 1'/>".into(),
+    ] {
+        assert!(!svg(&shape), "{shape} was accepted");
+    }
+    for shape in [
+        "<path d='M0 0A1 2 30 0 1 9 9Z'/>",
+        "<path d='M1e3-1E3a5.5.3-4 010-.1'/>",
+        "<path d='M0 0A1000000 1000000 0 0 1 999999 1'/>",
+        "<circle r='2em'/>",
+        "<rect width='50%' height='1e-60' rx='1ex'/>",
+        "<path id='99999999999999999999' d='M0 0L1 1'/>",
+    ] {
+        assert!(svg(shape), "{shape} was refused");
+    }
+}
+
+#[test]
+fn shapes_of_absurd_size_are_refused_when_a_font_makes_them_large() {
+    let svg = |content: &str| {
+        let text =
+            format!("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 10'>{content}</svg>");
+        wega_image::decode_svg(text.as_bytes()).is_some()
+    };
+    let nested = |size: &str, levels: usize| {
+        let open = format!("<g font-size='{size}'>").repeat(levels);
+        format!("{open}<circle r='1em'/>{}", "</g>".repeat(levels))
+    };
+    for content in [
+        "<circle style='font-size:1e38px' r='1em'/>",
+        "<circle style='FONT : bold 1e38px/2 serif' r='1EX'/>",
+        "<style>circle{font-size/*;*/:/*}*/1e38px}</style><circle r='1em'/>",
+        "<style>g{font-size:10em}</style><g><g><g><g><g><g><g><g><g><g><circle r='1em'/></g></g></g></g></g></g></g></g></g></g>",
+        "<g id='a' font-size='9999em'><circle r='1em'/></g><g id='b' font-size='9999em'><use href='#a'/></g><use href='#b' font-size='9999em'/>",
+        &nested("1000em", 4),
+        &nested("100000%", 4),
+        &nested("x-large", 99),
+    ] {
+        assert!(!svg(content), "{content} was accepted");
+    }
+    for content in [
+        "<style>circle{fill:#1e5000;font:bold 12px/1.5 serif}</style><circle r='1em'/>",
+        "<circle style='font-size:1e38px' r='1'/>",
+        &nested("1.2em", 20),
+        &nested("120%", 20),
+        &nested("large", 5),
+    ] {
+        assert!(svg(content), "{content} was refused");
+    }
+}
