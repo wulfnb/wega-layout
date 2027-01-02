@@ -43,6 +43,9 @@ fn owned_parser_mutation_layout_picking_scene_and_raster_share_one_tree() {
     let first = render();
     assert_eq!(first.node_rects(target)[0].width, 100.0);
     assert_eq!(first.hit_test(Point { x: 90.0, y: 30.0 }), Some(target));
+    let hits = first.hits(Point { x: 90.0, y: 30.0 });
+    assert_eq!(hits.last(), Some(&target));
+    assert!(hits.len() > 1, "the boxes behind it are hit too: {hits:?}");
     let style_name = d
         .borrow()
         .node(target)

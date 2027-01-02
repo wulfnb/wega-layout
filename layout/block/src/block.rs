@@ -67,7 +67,10 @@ pub fn layout_block_or_flow(
         Length::Auto => {
             if is_absolute {
                 // If both left and right are specified, width is stretch
-                if box_node.style.left != Length::Auto && box_node.style.right != Length::Auto {
+                if box_node.form_state.is_none()
+                    && box_node.style.left != Length::Auto
+                    && box_node.style.right != Length::Auto
+                {
                     let left_v = box_node.style.left.resolve(effective_cb.width, fs, rfs);
                     let right_v = box_node.style.right.resolve(effective_cb.width, fs, rfs);
                     (effective_cb.width
@@ -88,6 +91,16 @@ pub fn layout_block_or_flow(
                         .min(available)
                         .max(intrinsic_width(box_node, true))
                 }
+            } else if box_node.form_state.is_some() {
+                // Controls fit their content whatever their `display` (HTML §15.5.1).
+                let room = cb_w
+                    - box_node.margin.left
+                    - box_node.margin.right
+                    - total_border_w
+                    - total_padding_w;
+                intrinsic_width(box_node, false)
+                    .min(room)
+                    .max(intrinsic_width(box_node, true))
             } else if !box_node.inline_level
                 && !box_node.is_floating()
                 && matches!(

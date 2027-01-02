@@ -10,4 +10,4 @@ description = "Block formatting context, floats and positioned children"
 [dependencies]
 wega-layout-core = { path = "../core" }
 wega-layout-inline = { path = "../inline" }
-wega-css-values = { git = "https://github.com/wulfnb/wega-css", tag = "v0.1.1" }
+wega-css-values = { git = "https://github.com/wulfnb/wega-css", tag = "v0.2.1" }

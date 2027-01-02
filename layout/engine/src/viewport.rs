@@ -4,13 +4,15 @@ use crate::*;
 /// Resolve viewport units, propagate viewport overflow and indefinite percentage heights,
 /// then lay out `root` in the initial containing block.
 pub(crate) fn layout_root(root: &mut LayoutBox, ctx: &CoreContext) {
-    fn units(b: &mut LayoutBox, ctx: &CoreContext) {
+    fn prepare(b: &mut LayoutBox, in_box: bool, ctx: &CoreContext) {
         resolve_used_values(&mut b.style, ctx.viewport_width, ctx.viewport_height);
+        b.fixed_in_box = in_box && b.style.position == Position::Fixed && b.is_out_of_flow();
+        let in_box = in_box || b.contains_fixed();
         for c in &mut b.children {
-            units(c, ctx);
+            prepare(c, in_box, ctx);
         }
     }
-    units(root, ctx);
+    prepare(root, false, ctx);
     propagate_viewport_overflow(root);
     indefinite_percent_heights(root, true, ctx);
     let containing_block = Rect {

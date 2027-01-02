@@ -460,10 +460,15 @@ impl DisplayList {
     /// Resolve in the exact command order, applying the same clip and affine
     /// stacks as painting. Later visible regions replace earlier regions.
     pub fn hit_test(&self, p: Point) -> Option<NodeKey> {
+        self.hits(p).pop()
+    }
+
+    /// Every node painted at `p`, the topmost one last. A node can occur more than once.
+    pub fn hits(&self, p: Point) -> Vec<NodeKey> {
         let mut current = Affine::IDENTITY;
         let mut transforms = Vec::new();
         let mut clips = Vec::new();
-        let mut hit = None;
+        let mut hits = Vec::new();
         let point = kurbo::Point::new(p.x, p.y);
         for item in &self.items {
             match item {
@@ -501,13 +506,13 @@ impl DisplayList {
                         .contains(current.inverse() * point)
                     {
                         // A generated box is hit as its element.
-                        hit = Some(node.originating());
+                        hits.push(node.originating());
                     }
                 }
                 _ => {}
             }
         }
-        hit
+        hits
     }
 }
 

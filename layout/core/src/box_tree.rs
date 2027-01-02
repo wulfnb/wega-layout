@@ -376,22 +376,12 @@ pub fn build_box_node<D: DocumentView>(
                         }
                     }
                     Some(FormControlKind::Select) => {
-                        let mut selected_text = None;
-                        for ck in node.children() {
-                            if let Some(cn) = doc.node(ck)
-                                && cn
-                                    .element_name()
-                                    .is_some_and(|e| e.local.eq_ignore_ascii_case("option"))
-                                && (doc.element_state(ck).checked || selected_text.is_none())
-                            {
-                                selected_text = cn.text().map(str::to_string).or_else(|| {
-                                    cn.children()
-                                        .next()
-                                        .and_then(|tk| doc.node(tk))
-                                        .and_then(|t| t.text().map(str::to_string))
-                                });
-                            }
-                        }
+                        let options = options_of(doc, node_key);
+                        let chosen = options.iter().rfind(|key| doc.element_state(**key).checked);
+                        let shown = chosen.or(options.first());
+                        let selected_text = shown
+                            .map(|key| option_label(doc, *key))
+                            .filter(|label| !label.is_empty());
                         if let Some(form) = &mut layout_box.form_state {
                             form.option_labels = longest_option_labels(doc, node_key);
                         }
@@ -447,38 +437,37 @@ pub fn build_box_node<D: DocumentView>(
     }
 }
 
+fn children_of(doc: &impl DocumentView, key: NodeKey) -> Vec<NodeKey> {
+    let children = doc.node(key).map(|node| node.children().collect());
+    children.unwrap_or_default()
+}
+/// The options of the `<select>` `key`, including those in an `<optgroup>`.
+fn options_of(doc: &impl DocumentView, key: NodeKey) -> Vec<NodeKey> {
+    let is = |key: &NodeKey, name: &str| {
+        let element = doc.node(*key).and_then(|node| node.element_name());
+        element.is_some_and(|element| element.local.eq_ignore_ascii_case(name))
+    };
+    let mut options = Vec::new();
+    for child in children_of(doc, key) {
+        if is(&child, "optgroup") {
+            options.extend(children_of(doc, child));
+        } else {
+            options.push(child);
+        }
+    }
+    options.retain(|key| is(key, "option"));
+    options
+}
+fn option_label(doc: &impl DocumentView, option: NodeKey) -> String {
+    let text = wega_dom::content::text_content(doc, option).unwrap_or_default();
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
 /// The labels of the options in the `<select>` `key` that can be its widest. Measuring the few
 /// with the most characters keeps long lists cheap.
 fn longest_option_labels(doc: &impl DocumentView, key: NodeKey) -> Vec<String> {
     const MEASURED: usize = 8;
-    let is = |key: NodeKey, name: &str| {
-        doc.node(key)
-            .and_then(|node| node.element_name())
-            .is_some_and(|element| element.local.eq_ignore_ascii_case(name))
-    };
-    let children = |key: NodeKey| -> Vec<NodeKey> {
-        doc.node(key)
-            .map(|node| node.children().collect())
-            .unwrap_or_default()
-    };
-    let mut labels: Vec<String> = children(key)
-        .into_iter()
-        .flat_map(|child| {
-            if is(child, "optgroup") {
-                children(child)
-            } else {
-                vec![child]
-            }
-        })
-        .filter(|child| is(*child, "option"))
-        .map(|option| {
-            let text: String = children(option)
-                .into_iter()
-                .filter_map(|text| doc.node(text)?.text().map(str::to_string))
-                .collect();
-            text.split_whitespace().collect::<Vec<_>>().join(" ")
-        })
-        .collect();
+    let options = options_of(doc, key);
+    let mut labels: Vec<String> = options.iter().map(|key| option_label(doc, *key)).collect();
     labels.sort_by_key(|label| std::cmp::Reverse(label.chars().count()));
     labels.truncate(MEASURED);
     labels

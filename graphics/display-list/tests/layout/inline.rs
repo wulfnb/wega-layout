@@ -167,3 +167,32 @@ fn a_block_splits_the_inline_box_around_it() {
         ],
     );
 }
+
+#[test]
+fn many_inline_boxes_in_one_block_are_placed_quickly() {
+    // Comparing every box with the text of every line took many minutes here.
+    let start = std::time::Instant::now();
+    // Ten bullets of 35.875 px fit on a line of 600 px with the nine spaces of 25.625 px.
+    let body = "<span>\u{2022}</span> ".repeat(8_000);
+    check(
+        "#p { font-size: 64px; line-height: 64px }",
+        &format!("<div id=p>{body}</div>"),
+        &[("p", [0.0, 0.0, 600.0, 800.0 * 64.0])],
+    );
+    let taken = start.elapsed();
+    assert!(taken.as_secs() < 20, "{taken:?}");
+}
+
+#[test]
+fn an_inline_element_has_one_rectangle_on_a_line() {
+    // `check` asks for a single rectangle; the text in it has its own. The font is 819 above
+    // and 41 below the baseline of 1024 units: 51 + 3 px, in the middle of the line.
+    check(
+        "#p { font-size: 64px; line-height: 100px }",
+        "<div id=p>\u{2022}<b id=b>\u{2022}\u{2022}</b></div>",
+        &[
+            ("p", [0.0, 0.0, 600.0, 100.0]),
+            ("b", [35.875, 23.0, 71.75, 54.0]),
+        ],
+    );
+}

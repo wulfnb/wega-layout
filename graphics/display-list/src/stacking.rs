@@ -80,8 +80,8 @@ pub(crate) fn paint_entry(
 ) {
     // CSS 2.1 §11.1.1: an ancestor's overflow clips (and scrolls) a descendant
     // only when it is in the descendant's containing-block chain. Fixed boxes
-    // escape every ancestor here; absolute boxes escape the ones between them
-    // and their nearest positioned ancestor.
+    // escape every ancestor here (a box that contains them is a context, so it is not in the
+    // path); absolute boxes escape the ones between them and their nearest positioned ancestor.
     let chain = match entry.b.style.position {
         Position::Fixed => 0,
         Position::Absolute => entry
@@ -119,7 +119,7 @@ pub(crate) fn paint_context(
     s: f64,
     scroll: Point,
 ) {
-    let fixed = b.style.position == Position::Fixed;
+    let fixed = b.is_viewport_fixed();
     if fixed {
         list.items.push(DisplayItem::PushTransform {
             transform: Affine::translate((scroll.x * s, scroll.y * s)),

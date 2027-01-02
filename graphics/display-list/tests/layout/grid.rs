@@ -166,3 +166,19 @@ fn tracks_align_in_the_container() {
         );
     }
 }
+
+#[test]
+fn safe_alignment_keeps_an_item_larger_than_its_area_at_the_start() {
+    let css =
+        "#p { display: grid; width: 200px; grid: 50px / 100px 50px; justify-content: safe end }
+        #a { width: 150px; height: 70px } #b { width: 30px; height: 10px }
+        #a, #b { justify-self: safe center; align-self: safe end }";
+    check(
+        css,
+        "<div id=p><div id=a></div><div id=b></div></div>",
+        &[
+            ("a", [50.0, 0.0, 150.0, 70.0]),
+            ("b", [160.0, 40.0, 30.0, 10.0]),
+        ],
+    );
+}

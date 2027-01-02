@@ -120,3 +120,47 @@ fn without_a_positioned_ancestor_the_viewport_counts() {
         &[("a", [570.0, 390.0, 30.0, 10.0])],
     );
 }
+
+#[test]
+fn a_transformed_or_filtered_box_contains_its_fixed_descendants() {
+    let css = "#t { margin: 20px; width: 200px; height: 100px; border: 5px solid }
+        #r { position: relative; margin: 10px; height: 30px }
+        #a { position: fixed; bottom: 0; right: 0; width: 50%; height: 10px }
+        #s { position: fixed; width: 7px; height: 7px }";
+    // #r is positioned, but only #t contains fixed boxes: its padding box is 200 x 100 at 25, 25.
+    let body = "<div id=t><div id=r><div id=a></div><div id=s></div></div></div>";
+    let inside = [
+        ("a", [125.0, 115.0, 100.0, 10.0]),
+        ("s", [35.0, 35.0, 7.0, 7.0]),
+    ];
+    for property in ["transform: translate(0)", "filter: opacity(1)"] {
+        check(&format!("{css} #t {{ {property} }}"), body, &inside);
+    }
+    let outside = [("a", [300.0, 390.0, 300.0, 10.0])];
+    check(css, body, &outside);
+    check(
+        &format!("{css} html {{ filter: opacity(1) }}"),
+        body,
+        &outside,
+    );
+}
+
+#[test]
+fn the_nearest_transformed_box_contains_a_fixed_one_in_every_layout() {
+    for display in ["flex", "grid", "inline-block", "block; position: absolute"] {
+        check(
+            &format!(
+                "#t, #u {{ transform: translate(0); width: 200px; height: 100px }}
+                #u {{ display: {display}; width: 80px; height: 60px; overflow: hidden }}
+                #a {{ position: fixed; inset: 10px 20px }}
+                #b {{ position: fixed; left: 0; bottom: 0; width: 5px; height: 5px }}"
+            ),
+            "<div id=t><div id=b></div><div id=u><div><div id=a><div id=c></div></div></div></div></div>",
+            &[
+                ("a", [20.0, 10.0, 40.0, 40.0]),
+                ("b", [0.0, 95.0, 5.0, 5.0]),
+                ("c", [20.0, 10.0, 40.0, 0.0]),
+            ],
+        );
+    }
+}

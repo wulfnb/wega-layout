@@ -14,19 +14,38 @@ pub fn measure_item(
     width: Option<f64>,
 ) {
     // The percentages are always hidden here, whether a box outside did that already or not.
-    let inputs = LayoutInputs {
+    let mut inputs = LayoutInputs {
         indefinite: true,
         ..inputs(b, cb, ctx, width, None)
     };
-    if let Some(known) = b.cache.measured.as_deref().filter(|m| m.inputs == inputs) {
+    // Without this, every level of nested columns is measured twice: once for its natural
+    // height and once more when its container has one, which doubles the time at each level.
+    if !needs_containing_height(b) {
+        inputs.containing.height = 0.0;
+    }
+    if let Some(known) = b.cache.measured.iter().find(|m| m.inputs == inputs) {
         b.border_box.width = known.border_box.width;
         b.border_box.height = known.border_box.height;
         (b.padding, b.border, b.margin) = (known.padding, known.border, known.margin);
         return;
     }
     with_indefinite_contents(b, |b| forced_size(b, cb, positioned, ctx, width, None));
-    let layout = b.cache.layout.as_deref();
-    b.cache.measured = layout.map(|l| Box::new(Measured { inputs, ..*l }));
+    if let Some(layout) = b.cache.layout.as_deref() {
+        let measured = Measured { inputs, ..*layout };
+        // A container measures its items alternately with and without its own height, and for
+        // their own and their final width.
+        if b.cache.measured.len() >= 6 {
+            b.cache.measured.remove(0);
+        }
+        b.cache.measured.push(measured);
+    }
+}
+
+/// Whether the height of the containing block can change the size of `b`.
+fn needs_containing_height(b: &LayoutBox) -> bool {
+    let s = &b.style;
+    let fixed = |l: &Length| matches!(l, Length::Auto | Length::Px(_));
+    s.writing_mode.is_vertical() || ![s.height, s.min_height, s.max_height].iter().all(fixed)
 }
 
 fn inputs(
@@ -173,7 +192,7 @@ fn has_positioned(b: &LayoutBox) -> bool {
 fn has_fixed(b: &LayoutBox) -> bool {
     b.children
         .iter()
-        .any(|c| c.style.position == Position::Fixed || has_fixed(c))
+        .any(|c| c.is_viewport_fixed() || has_fixed(c))
 }
 
 /// Whether a height in `b` is a percentage of its automatic height.

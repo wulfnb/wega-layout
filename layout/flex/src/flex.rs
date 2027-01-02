@@ -17,6 +17,16 @@ struct FlexLine {
     ascent: f64,
 }
 
+/// Whether an item gets the cross size of its line (CSS Flexbox 1 §8.3).
+fn is_stretched(c: &LayoutBox, align: AlignItems, is_row: bool) -> bool {
+    let auto_cross = if is_row {
+        c.style.height == Length::Auto
+    } else {
+        c.style.width == Length::Auto && c.style.width_of_content.is_none()
+    };
+    align.stretches() && auto_cross && auto_margins(c, !is_row) == 0
+}
+
 pub fn layout_flex(b: &mut LayoutBox, cb: Rect, positioned: Rect, ctx: &LayoutContext) {
     let inner = init_container(b, cb, positioned, ctx);
     // `row` follows the inline axis and `column` the block axis (CSS Flexbox 1 §5.1). In a
@@ -288,6 +298,12 @@ pub fn layout_flex(b: &mut LayoutBox, cb: Rect, positioned: Rect, ctx: &LayoutCo
         let (offset, extra) = match justify {
             JustifyContent::FlexEnd => (free, 0.0),
             JustifyContent::Center => (free / 2.0, 0.0),
+            // Items that do not fit start at the start edge, also if the axis is reversed.
+            JustifyContent::SafeFlexEnd | JustifyContent::SafeCenter if free < 0.0 => {
+                (if reverse { free } else { 0.0 }, 0.0)
+            }
+            JustifyContent::SafeFlexEnd => (free, 0.0),
+            JustifyContent::SafeCenter => (free / 2.0, 0.0),
             JustifyContent::SpaceBetween if n > 1.0 => (0.0, room / (n - 1.0)),
             JustifyContent::SpaceAround => (room / (2.0 * n), room / n),
             JustifyContent::SpaceEvenly => (room / (n + 1.0), room / (n + 1.0)),
@@ -305,11 +321,17 @@ pub fn layout_flex(b: &mut LayoutBox, cb: Rect, positioned: Rect, ctx: &LayoutCo
         let (mut ascent, mut descent) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
         for i in &line {
             let c = &mut b.children[*i];
+            let align = c.style.align_self.unwrap_or(b.style.align_items);
             if is_row {
                 let width = Some(sizes[*i]);
-                with_indefinite_contents(c, |c| {
-                    forced_size(c, inner, positioned, ctx, width, None)
-                });
+                if is_stretched(c, align, is_row) {
+                    // Laid out below, at the height of the line.
+                    measure_item(c, inner, positioned, ctx, width);
+                } else {
+                    with_indefinite_contents(c, |c| {
+                        forced_size(c, inner, positioned, ctx, width, None)
+                    });
+                }
             } else {
                 let width =
                     column_item_width(c, b.style.align_items, inner.width, !content_width, ctx);
@@ -320,7 +342,6 @@ pub fn layout_flex(b: &mut LayoutBox, cb: Rect, positioned: Rect, ctx: &LayoutCo
             } else {
                 c.border_box.width + c.margin.left + c.margin.right
             });
-            let align = c.style.align_self.unwrap_or(b.style.align_items);
             if is_row && align == AlignItems::Baseline {
                 let above = baseline_offset(c);
                 ascent = ascent.max(above);
@@ -406,12 +427,7 @@ pub fn layout_flex(b: &mut LayoutBox, cb: Rect, positioned: Rect, ctx: &LayoutCo
             let c = &mut b.children[i];
             let align = c.style.align_self.unwrap_or(b.style.align_items);
             let cross_autos = auto_margins(c, !is_row);
-            let auto_cross = if is_row {
-                c.style.height == Length::Auto
-            } else {
-                c.style.width == Length::Auto && c.style.width_of_content.is_none()
-            };
-            if align.stretches() && auto_cross && cross_autos == 0 {
+            if is_stretched(c, align, is_row) {
                 let size = if is_row {
                     (cross - c.margin.top - c.margin.bottom).max(0.0)
                 } else {
@@ -477,6 +493,8 @@ pub fn layout_flex(b: &mut LayoutBox, cb: Rect, positioned: Rect, ctx: &LayoutCo
                     _ if cross_autos > 0 => 0.0,
                     AlignItems::Center => extra_cross / 2.0,
                     AlignItems::FlexEnd => extra_cross,
+                    AlignItems::SafeCenter => extra_cross.max(0.0) / 2.0,
+                    AlignItems::SafeEnd => extra_cross.max(0.0),
                     AlignItems::Baseline if is_row && !cross_reversed => {
                         line.ascent - baseline_offset(c)
                     }
@@ -523,15 +541,18 @@ pub fn layout_flex(b: &mut LayoutBox, cb: Rect, positioned: Rect, ctx: &LayoutCo
     // An out-of-flow child is placed as if it were the only item (CSS Flexbox 1 §4.1).
     let content = b.content_box();
     let main_end = match justify {
-        JustifyContent::FlexEnd => 1.0,
-        JustifyContent::Center | JustifyContent::SpaceAround | JustifyContent::SpaceEvenly => 0.5,
+        JustifyContent::FlexEnd | JustifyContent::SafeFlexEnd => 1.0,
+        JustifyContent::Center
+        | JustifyContent::SafeCenter
+        | JustifyContent::SpaceAround
+        | JustifyContent::SpaceEvenly => 0.5,
         _ => 0.0,
     };
     let main_end = if reverse { 1.0 - main_end } else { main_end };
     for c in b.children.iter_mut().filter(|c| c.is_out_of_flow()) {
         let cross_end = match c.style.align_self.unwrap_or(b.style.align_items) {
-            AlignItems::Center => 0.5,
-            AlignItems::FlexEnd => 1.0,
+            AlignItems::Center | AlignItems::SafeCenter => 0.5,
+            AlignItems::FlexEnd | AlignItems::SafeEnd => 1.0,
             _ => 0.0,
         };
         let cross_end = if cross_reversed {

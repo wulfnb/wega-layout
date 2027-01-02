@@ -90,6 +90,9 @@ pub struct LayoutBox {
     /// An inline-level flex, grid or table container (`inline-flex` etc.):
     /// laid out by its inner formatting context, placed as an atomic inline.
     pub inline_level: bool,
+    /// For a fixed box: a box around it, not the viewport, is its containing block
+    /// ([`LayoutBox::contains_fixed`]). Set at the start of each layout.
+    pub fixed_in_box: bool,
     /// What a table, row, row group or column paints besides its own box.
     pub table: Option<Box<TableBox>>,
     /// Earlier measurements and layouts in this flush.
@@ -166,6 +169,7 @@ impl LayoutBox {
             scroll_height: 0.0,
             form_state: None,
             inline_level: false,
+            fixed_in_box: false,
             cache: LayoutCache::default(),
         }
     }
@@ -229,6 +233,28 @@ impl LayoutBox {
     pub fn is_out_of_flow(&self) -> bool {
         self.box_type != BoxType::Text
             && matches!(self.style.position, Position::Absolute | Position::Fixed)
+    }
+    /// A fixed box that the viewport contains, so it does not move with the boxes around it.
+    pub fn is_viewport_fixed(&self) -> bool {
+        self.style.position == Position::Fixed && !self.fixed_in_box
+    }
+    /// Whether the box contains its fixed descendants too (css-transforms-1 §3,
+    /// filter-effects-1 §5, except that a filter on the root element does not count). Neither
+    /// property applies to the boxes excluded here.
+    pub fn contains_fixed(&self) -> bool {
+        (self.style.has_transform() || !self.style.filter.is_empty() && !self.is_root)
+            && !matches!(self.box_type, BoxType::Inline | BoxType::Text)
+            && !self.is_row_or_group()
+    }
+    pub fn is_row_or_group(&self) -> bool {
+        !self.is_floating()
+            && matches!(
+                self.style.display,
+                Display::TableRow
+                    | Display::TableRowGroup
+                    | Display::TableHeaderGroup
+                    | Display::TableFooterGroup
+            )
     }
     /// Whether the box's contents form their own block formatting context (CSS 2.1 §9.4.1).
     pub fn establishes_bfc(&self) -> bool {

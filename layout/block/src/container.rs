@@ -9,11 +9,12 @@ pub fn init_container(b: &mut LayoutBox, cb: Rect, positioned: Rect, ctx: &Layou
     let width = b.style.width;
     let absolute = matches!(b.style.position, Position::Absolute | Position::Fixed);
     let table = b.box_type == BoxType::Table;
-    // Two insets stretch an out-of-flow box, but not a table.
+    // Two insets stretch an out-of-flow box, but not a table. Controls always fit their content.
+    let control = b.form_state.is_some();
     let shrinks = if absolute {
-        table || b.style.left == Length::Auto || b.style.right == Length::Auto
+        table || control || b.style.left == Length::Auto || b.style.right == Length::Auto
     } else {
-        b.inline_level || b.is_floating() || table
+        b.inline_level || b.is_floating() || table || control
     };
     let from_height = b.style.height != Length::Auto && b.has_preferred_ratio();
     if (shrinks || from_height || b.style.width_of_content.is_some())

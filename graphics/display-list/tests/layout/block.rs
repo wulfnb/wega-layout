@@ -188,3 +188,61 @@ fn elements_without_a_box_take_no_space() {
         ],
     );
 }
+
+#[test]
+fn a_control_of_automatic_width_fits_its_content_whatever_its_display() {
+    let css = "button { border: 0; padding: 0 10px; margin: 0; height: 20px }
+        i { display: block; width: 50px; height: 5px }";
+    for display in ["block", "flex", "grid"] {
+        check(
+            &format!(
+                "{css} #a, #b {{ display: {display} }} #b {{ position: absolute; inset: 40px 0 auto }}"
+            ),
+            "<button id=a><i></i></button><button id=b><i></i></button>",
+            &[
+                ("a", [0.0, 0.0, 70.0, 20.0]),
+                ("b", [0.0, 40.0, 70.0, 20.0]),
+            ],
+        );
+    }
+    // Stretched items are not automatic.
+    check(
+        &format!("{css} #p {{ display: flex; flex-direction: column; width: 300px }}"),
+        "<div id=p><button id=a><i></i></button></div>",
+        &[("a", [0.0, 0.0, 300.0, 20.0])],
+    );
+    // Content wider than the line still wraps to it.
+    check(
+        &format!(
+            "{css} #p {{ width: 90px }} #a {{ display: block }} i {{ display: inline-block }}"
+        ),
+        "<div id=p><button id=a><i></i><i></i></button></div>",
+        &[("a", [0.0, 0.0, 90.0, 20.0])],
+    );
+}
+
+/// A closed list shows the chosen option, wherever it is in the list.
+#[test]
+fn a_select_shows_its_option_from_a_group() {
+    use wega_dom::{Document, DocumentView, NodeKey};
+    let shown = |html: &str| {
+        let url = url::Url::parse("https://wega.test/").unwrap();
+        let document = std::rc::Rc::new(std::cell::RefCell::new(Document::new(url)));
+        let mut parser = wega_html::Parser::new(document.clone(), html, 1000, super::Quiet);
+        assert!(matches!(parser.step(), wega_html::Step::Finished));
+        let document = document.borrow();
+        let select = document.element_by_id("s").unwrap();
+        let tree = wega_layout::build_box_tree(&*document, document.root(), None, &[], None);
+        fn find(b: &wega_layout::LayoutBox, key: NodeKey) -> Option<&wega_layout::LayoutBox> {
+            let here = (b.node == Some(key)).then_some(b);
+            here.or_else(|| b.children.iter().find_map(|child| find(child, key)))
+        }
+        let tree = tree.unwrap();
+        let text = find(&tree, select).unwrap().children.first();
+        text.and_then(|text| text.text_content.clone())
+    };
+    let grouped =
+        "<select id=s><optgroup label=g><option>One  <b>more</b></optgroup><option>Two</select>";
+    assert_eq!(shown(grouped).as_deref(), Some("One more"));
+    assert_eq!(shown("<select id=s><option></select>"), None);
+}

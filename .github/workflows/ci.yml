@@ -56,7 +56,8 @@ jobs:
       contents: read
     with:
       module: wega-layout
-      wega_ref: ${{ inputs.wega_ref || 'main' }}
+      # Back to 'main' when wega pull request #114 is merged: it lets this job use newer module tags.
+      wega_ref: ${{ inputs.wega_ref || 'ci/module-dependencies' }}
   audit:
     name: Security advisories
     runs-on: ubuntu-24.04

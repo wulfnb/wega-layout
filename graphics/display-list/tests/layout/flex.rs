@@ -209,3 +209,74 @@ fn align_content_places_the_lines() {
         );
     }
 }
+
+#[test]
+fn safe_alignment_keeps_what_does_not_fit_at_the_start() {
+    let css = "#p { width: 100px; height: 100px } #a { width: 150px; height: 120px; flex: none }
+        #b { width: 50px; height: 20px; flex: none }";
+    let body = "<div id=p><div id=a></div></div>";
+    for (rest, expected) in [
+        ("justify-content: center; align-items: end", [-25.0, -20.0]),
+        (
+            "justify-content: safe center; align-items: safe end",
+            [0.0, 0.0],
+        ),
+        (
+            "justify-content: safe end; align-items: safe center",
+            [0.0, 0.0],
+        ),
+        (
+            "flex-direction: row-reverse; justify-content: safe center",
+            [0.0, 0.0],
+        ),
+    ] {
+        let [x, y] = expected;
+        check(
+            &format!("{css} #p {{ display: flex; {rest} }}"),
+            body,
+            &[("a", [x, y, 150.0, 120.0])],
+        );
+    }
+    // What fits is aligned as asked.
+    check(
+        &format!(
+            "{css} #p {{ display: flex; justify-content: safe center; align-items: safe end }}"
+        ),
+        "<div id=p><div id=b></div></div>",
+        &[("b", [25.0, 80.0, 50.0, 20.0])],
+    );
+}
+
+#[test]
+fn deeply_nested_columns_take_no_time_to_measure() {
+    // Measuring each level twice doubles the time with every level.
+    let start = std::time::Instant::now();
+    let depth = 60;
+    let open = "<div class=c>".repeat(depth);
+    let close = "</div>".repeat(depth);
+    check(
+        ".c { display: flex; flex-direction: column; padding-top: 1px } i { height: 10px }",
+        &format!("<div id=p>{open}<i id=i></i>{close}</div>"),
+        &[
+            ("p", [0.0, 0.0, 600.0, 70.0]),
+            ("i", [0.0, 60.0, 600.0, 10.0]),
+        ],
+    );
+    let taken = start.elapsed();
+    assert!(taken.as_secs() < 20, "{taken:?}");
+}
+
+#[test]
+fn a_percentage_height_follows_the_column_that_is_measured_again() {
+    // The item is half as high as its container, also after the container was measured.
+    check(
+        "#p { display: flex; flex-direction: column; height: 200px }
+         #c { display: flex; flex-direction: column; flex: 1 }
+         #i { height: 50%; flex: none }",
+        "<div id=p><div id=c><div id=i></div></div></div>",
+        &[
+            ("c", [0.0, 0.0, 600.0, 200.0]),
+            ("i", [0.0, 0.0, 600.0, 100.0]),
+        ],
+    );
+}
