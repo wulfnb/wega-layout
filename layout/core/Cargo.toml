@@ -11,7 +11,7 @@ description = "Layout box tree, box model, layout context and the formatting-con
 wega-css-invalidation = { git = "https://github.com/wulfnb/wega-css", tag = "v0.2.1" }
 wega-css-parser = { git = "https://github.com/wulfnb/wega-css", tag = "v0.2.1" }
 wega-image = { path = "../../graphics/image" }
-anyrender = "=0.14.0"
+anyrender = "=0.16.0"
 kurbo = "=0.13.1"
 peniko = "=0.6.1"
 wega-css-values = { git = "https://github.com/wulfnb/wega-css", tag = "v0.2.1" }
