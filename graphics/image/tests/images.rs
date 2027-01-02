@@ -145,3 +145,37 @@ fn shapes_of_absurd_size_are_refused_before_they_become_curves() {
         assert!(svg(shape), "{shape} was refused");
     }
 }
+
+#[test]
+fn shapes_of_absurd_size_are_refused_when_a_font_makes_them_large() {
+    let svg = |content: &str| {
+        let text =
+            format!("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 10'>{content}</svg>");
+        wega_image::decode_svg(text.as_bytes()).is_some()
+    };
+    let nested = |size: &str, levels: usize| {
+        let open = format!("<g font-size='{size}'>").repeat(levels);
+        format!("{open}<circle r='1em'/>{}", "</g>".repeat(levels))
+    };
+    for content in [
+        "<circle style='font-size:1e38px' r='1em'/>",
+        "<circle style='FONT : bold 1e38px/2 serif' r='1EX'/>",
+        "<style>circle{font-size/*;*/:/*}*/1e38px}</style><circle r='1em'/>",
+        "<style>g{font-size:10em}</style><g><g><g><g><g><g><g><g><g><g><circle r='1em'/></g></g></g></g></g></g></g></g></g></g>",
+        "<g id='a' font-size='9999em'><circle r='1em'/></g><g id='b' font-size='9999em'><use href='#a'/></g><use href='#b' font-size='9999em'/>",
+        &nested("1000em", 4),
+        &nested("100000%", 4),
+        &nested("x-large", 99),
+    ] {
+        assert!(!svg(content), "{content} was accepted");
+    }
+    for content in [
+        "<style>circle{fill:#1e5000;font:bold 12px/1.5 serif}</style><circle r='1em'/>",
+        "<circle style='font-size:1e38px' r='1'/>",
+        &nested("1.2em", 20),
+        &nested("120%", 20),
+        &nested("large", 5),
+    ] {
+        assert!(svg(content), "{content} was refused");
+    }
+}

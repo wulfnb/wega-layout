@@ -89,7 +89,9 @@ pub struct SvgImageData {
 const MAX_GEOMETRY: f64 = 1e9;
 
 fn geometry_in_range(doc: &roxmltree::Document) -> bool {
-    doc.descendants()
+    let mut relative = false;
+    let small = doc
+        .descendants()
         .flat_map(|node| node.attributes())
         .filter(|attribute| {
             matches!(
@@ -107,7 +109,67 @@ fn geometry_in_range(doc: &roxmltree::Document) -> bool {
                     | "font-size"
             )
         })
-        .all(|attribute| largest_number(attribute.value()) <= MAX_GEOMETRY)
+        .all(|attribute| {
+            let value = attribute.value().to_ascii_lowercase();
+            relative |=
+                attribute.name() != "font-size" && (value.contains("em") || value.contains("ex"));
+            largest_number(&value) <= MAX_GEOMETRY
+        });
+    small && (!relative || largest_font(doc) <= MAX_GEOMETRY)
+}
+
+/// No text of the document can have a larger font than this: the largest absolute size, made
+/// larger by the largest relative size on every level.
+fn largest_font(doc: &roxmltree::Document) -> f64 {
+    let (mut absolute, mut relative) = (16.0_f64, 1.0_f64);
+    let mut add = |text: &str| {
+        // The separate words of "font: bold 2em/1.5 serif", with the unit after its number.
+        for word in text.split(|c: char| c.is_whitespace() || "/,:!".contains(c)) {
+            let size = largest_number(word);
+            if word.ends_with('%') {
+                relative = relative.max(size / 100.0);
+            } else if word.ends_with("em") || word.ends_with("ex") {
+                relative = relative.max(size);
+            } else if word.contains("large") {
+                relative = relative.max(1.2_f64.powi(3));
+            } else {
+                absolute = absolute.max(size);
+            }
+        }
+    };
+    let (mut elements, mut depth, mut reused) = (0, 0, false);
+    for node in doc.descendants() {
+        if let Some(size) = node.attribute("font-size") {
+            add(&size.to_ascii_lowercase());
+        }
+        let css = if node.is_text() {
+            node.parent()
+                .filter(|parent| parent.tag_name().name() == "style")
+                .and(node.text())
+        } else {
+            node.attribute("style")
+        };
+        let css = without_comments(&css.unwrap_or_default().to_ascii_lowercase());
+        for (at, _) in css.match_indices("font") {
+            add(css[at..].split([';', '}']).next().unwrap_or_default());
+        }
+        if node.is_element() {
+            elements += 1;
+            depth = depth.max(node.ancestors().count());
+            reused |= node.tag_name().name() == "use";
+        }
+    }
+    // Elements that are used elsewhere may be nested deeper than they are written.
+    let levels = if reused { elements } else { depth };
+    absolute * relative.powi(i32::try_from(levels).unwrap_or(i32::MAX))
+}
+
+fn without_comments(css: &str) -> String {
+    let mut parts = css.split("/*");
+    let first = parts.next().unwrap_or_default().to_owned();
+    parts.fold(first, |kept, part| {
+        kept + " " + part.split_once("*/").map_or("", |(_, rest)| rest)
+    })
 }
 
 /// The largest magnitude among the numbers in a path, a list or a length. Signs and units do
