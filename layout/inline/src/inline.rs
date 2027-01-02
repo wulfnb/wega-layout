@@ -1,5 +1,6 @@
 //! Inline formatting context.
 use crate::*;
+use std::collections::HashMap;
 use wega_dom::NodeKey;
 pub use wega_layout_text::{FloatArea, InlineFloat, InlineLayout, StaticPoint, normal_line_height};
 
@@ -22,68 +23,107 @@ pub fn layout_inline_formatting_context(
 // FLEXBOX ENGINE
 // ---------------------------------------------------------------------------
 
-/// The part of an inline box on `line`: one rectangle around all of its text there, as high
-/// as the box's own text if the line has any (a larger descendant does not enlarge it).
-fn line_fragment(
-    line: &LineBox,
+/// Where the text and the boxes of each node are, so that an inline box need not search every
+/// line of its block.
+struct Index<'a> {
+    lines: &'a [LineBox],
+    /// Line and position in the line of each node's text runs.
+    runs: HashMap<NodeKey, Vec<(usize, usize)>>,
+    boxes: HashMap<u64, Rect>,
+}
+
+impl<'a> Index<'a> {
+    fn new(lines: &'a [LineBox]) -> Self {
+        let mut runs: HashMap<_, Vec<_>> = HashMap::new();
+        let mut boxes = HashMap::new();
+        for (at, line) in lines.iter().enumerate() {
+            for (position, run) in line.text_runs.iter().enumerate() {
+                if let Some(key) = run.node {
+                    runs.entry(key).or_default().push((at, position));
+                }
+            }
+            for inline_box in &line.inline_boxes {
+                boxes.entry(inline_box.id).or_insert(inline_box.rect);
+            }
+        }
+        Self { lines, runs, boxes }
+    }
+
+    /// The parts of an inline box, one for each line that has text of it.
+    fn fragments(&self, b: &LayoutBox) -> Vec<Rect> {
+        fn collect(index: &Index, b: &LayoutBox, out: &mut Vec<(usize, usize)>) {
+            out.extend(
+                b.node
+                    .and_then(|key| index.runs.get(&key))
+                    .into_iter()
+                    .flatten(),
+            );
+            for child in &b.children {
+                collect(index, child, out);
+            }
+        }
+        let mut runs = Vec::new();
+        collect(self, b, &mut runs);
+        runs.sort_unstable();
+        runs.chunk_by(|a, b| a.0 == b.0)
+            .map(|runs| {
+                let runs = runs
+                    .iter()
+                    .map(|(line, at)| &self.lines[*line].text_runs[*at]);
+                line_fragment(runs, b.node)
+            })
+            .collect()
+    }
+}
+
+/// One rectangle around all `runs` of an inline box on a line, as high as the box's own text
+/// if the line has any (a larger descendant does not enlarge it).
+fn line_fragment<'a>(
+    runs: impl Iterator<Item = &'a GlyphRun> + Clone,
     own: Option<NodeKey>,
-    descendants: &std::collections::HashSet<NodeKey>,
-) -> Option<Rect> {
-    let runs = || {
-        line.text_runs
-            .iter()
-            .filter(|r| r.node.is_some_and(|k| descendants.contains(&k)))
-    };
-    let vertical = runs().find(|r| r.node == own).or_else(|| runs().next())?;
-    let left = runs().map(|r| r.rect.x).fold(f64::INFINITY, f64::min);
-    let right = runs().map(|r| r.rect.right()).fold(left, f64::max);
-    Some(Rect {
+) -> Rect {
+    let vertical = runs
+        .clone()
+        .find(|r| r.node == own)
+        .or_else(|| runs.clone().next());
+    let (top, height) = vertical.map_or((0.0, 0.0), |r| {
+        (r.rect.y + r.content_area.0, r.content_area.1)
+    });
+    let left = runs.clone().map(|r| r.rect.x).fold(f64::INFINITY, f64::min);
+    let right = runs.map(|r| r.rect.right()).fold(left, f64::max);
+    Rect {
         x: left,
         width: right - left,
-        y: vertical.rect.y + vertical.content_area.0,
-        height: vertical.content_area.1,
-    })
+        y: top,
+        height,
+    }
 }
 
 pub fn assign_inline_geometry(children: &mut [LayoutBox], lines: &[LineBox], x: f64, y: f64) {
-    fn keys(b: &LayoutBox, out: &mut std::collections::HashSet<NodeKey>) {
-        if let Some(k) = b.node {
-            out.insert(k);
-        }
-        for c in &b.children {
-            keys(c, out);
-        }
-    }
+    assign(children, &Index::new(lines), x, y);
+}
+
+fn assign(children: &mut [LayoutBox], index: &Index, x: f64, y: f64) {
     for child in children {
         if child.is_out_of_flow() || child.is_floating() {
             continue;
         }
         if child.is_atomic_inline() || child.form_state.is_some() || child.replaced_size().is_some()
         {
-            if let Some(ibox) = lines
-                .iter()
-                .flat_map(|l| &l.inline_boxes)
-                .find(|ib| ib.id == child.inline_id())
-            {
-                let target_x = x + ibox.rect.x + child.margin.left;
-                let target_y = y + ibox.rect.y + child.margin.top;
+            if let Some(rect) = index.boxes.get(&child.inline_id()) {
+                let target_x = x + rect.x + child.margin.left;
+                let target_y = y + rect.y + child.margin.top;
                 let dx = target_x - child.border_box.x;
                 let dy = target_y - child.border_box.y;
                 translate_tree(child, dx, dy);
                 child.fragments = vec![child.border_box];
             }
         } else {
-            let mut descendants = std::collections::HashSet::new();
-            keys(child, &mut descendants);
-            let mut frags: Vec<Rect> = lines
-                .iter()
-                .filter_map(|line| line_fragment(line, child.node, &descendants))
-                .map(|r| Rect {
-                    x: x + r.x,
-                    y: y + r.y,
-                    ..r
-                })
-                .collect();
+            let mut frags = index.fragments(child);
+            for fragment in &mut frags {
+                fragment.x += x;
+                fragment.y += y;
+            }
             if child.box_type == BoxType::Inline && !frags.is_empty() {
                 let pad_l = child.padding.left + child.border.left;
                 let pad_r = child.padding.right + child.border.right;
@@ -115,7 +155,7 @@ pub fn assign_inline_geometry(children: &mut [LayoutBox], lines: &[LineBox], x: 
                     }
                 });
             }
-            assign_inline_geometry(&mut child.children, lines, x, y);
+            assign(&mut child.children, index, x, y);
         }
     }
 }
