@@ -1985,7 +1985,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wega-css-cache"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.1#bb89bb348a96cf13bb95212b78f8210f5f3a5d40"
+source = "git+https://github.com/wulfnb/wega-css?tag=v0.2.0#114295b9f847f78a721c2e8d3aaac5cbfaa8ee20"
 dependencies = [
  "wega-css-selectors",
 ]
@@ -1993,7 +1993,7 @@ dependencies = [
 [[package]]
 name = "wega-css-invalidation"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.1#bb89bb348a96cf13bb95212b78f8210f5f3a5d40"
+source = "git+https://github.com/wulfnb/wega-css?tag=v0.2.0#114295b9f847f78a721c2e8d3aaac5cbfaa8ee20"
 dependencies = [
  "wega-css-selectors",
 ]
@@ -2001,7 +2001,7 @@ dependencies = [
 [[package]]
 name = "wega-css-parser"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.1#bb89bb348a96cf13bb95212b78f8210f5f3a5d40"
+source = "git+https://github.com/wulfnb/wega-css?tag=v0.2.0#114295b9f847f78a721c2e8d3aaac5cbfaa8ee20"
 dependencies = [
  "cssparser",
  "wega-css-cache",
@@ -2012,7 +2012,7 @@ dependencies = [
 [[package]]
 name = "wega-css-selectors"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.1#bb89bb348a96cf13bb95212b78f8210f5f3a5d40"
+source = "git+https://github.com/wulfnb/wega-css?tag=v0.2.0#114295b9f847f78a721c2e8d3aaac5cbfaa8ee20"
 dependencies = [
  "cssparser",
  "wega-dom",
@@ -2021,7 +2021,7 @@ dependencies = [
 [[package]]
 name = "wega-css-values"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.1#bb89bb348a96cf13bb95212b78f8210f5f3a5d40"
+source = "git+https://github.com/wulfnb/wega-css?tag=v0.2.0#114295b9f847f78a721c2e8d3aaac5cbfaa8ee20"
 dependencies = [
  "cssparser",
  "kurbo",
@@ -2049,7 +2049,7 @@ dependencies = [
 [[package]]
 name = "wega-dom"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-dom?tag=v0.1.0#8b5bbd74e6a842fb254b0c4934963222a30ebdc0"
+source = "git+https://github.com/wulfnb/wega-dom?tag=v0.1.1#fd9108d7d80d48e29b59cb25887ef3714ce3e545"
 dependencies = [
  "html5ever",
  "url",
@@ -2058,7 +2058,7 @@ dependencies = [
 [[package]]
 name = "wega-html"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-dom?tag=v0.1.0#8b5bbd74e6a842fb254b0c4934963222a30ebdc0"
+source = "git+https://github.com/wulfnb/wega-dom?tag=v0.1.1#fd9108d7d80d48e29b59cb25887ef3714ce3e545"
 dependencies = [
  "html5ever",
  "url",
@@ -2179,7 +2179,7 @@ dependencies = [
 [[package]]
 name = "wega-style"
 version = "0.1.0"
-source = "git+https://github.com/wulfnb/wega-css?tag=v0.1.1#bb89bb348a96cf13bb95212b78f8210f5f3a5d40"
+source = "git+https://github.com/wulfnb/wega-css?tag=v0.2.0#114295b9f847f78a721c2e8d3aaac5cbfaa8ee20"
 dependencies = [
  "kurbo",
  "wega-css-cache",

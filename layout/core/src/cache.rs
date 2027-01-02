@@ -14,8 +14,8 @@ use std::cell::Cell;
 pub struct LayoutCache {
     /// The max-content and min-content width of the contents.
     widths: Cell<[Option<f64>; 2]>,
-    /// The size of the box when a flex container first measured it.
-    pub measured: Option<Box<Measured>>,
+    /// The sizes that flex containers measured last, for different inputs.
+    pub measured: Vec<Measured>,
     /// The layout the contents have now.
     pub layout: Option<Box<Measured>>,
     /// Percentage heights in the contents are hidden (see [`with_indefinite_contents`]).

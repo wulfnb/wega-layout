@@ -220,3 +220,29 @@ fn a_control_of_automatic_width_fits_its_content_whatever_its_display() {
         &[("a", [0.0, 0.0, 90.0, 20.0])],
     );
 }
+
+/// A closed list shows the chosen option, wherever it is in the list.
+#[test]
+fn a_select_shows_its_option_from_a_group() {
+    use wega_dom::{Document, DocumentView, NodeKey};
+    let shown = |html: &str| {
+        let url = url::Url::parse("https://wega.test/").unwrap();
+        let document = std::rc::Rc::new(std::cell::RefCell::new(Document::new(url)));
+        let mut parser = wega_html::Parser::new(document.clone(), html, 1000, super::Quiet);
+        assert!(matches!(parser.step(), wega_html::Step::Finished));
+        let document = document.borrow();
+        let select = document.element_by_id("s").unwrap();
+        let tree = wega_layout::build_box_tree(&*document, document.root(), None, &[], None);
+        fn find(b: &wega_layout::LayoutBox, key: NodeKey) -> Option<&wega_layout::LayoutBox> {
+            let here = (b.node == Some(key)).then_some(b);
+            here.or_else(|| b.children.iter().find_map(|child| find(child, key)))
+        }
+        let tree = tree.unwrap();
+        let text = find(&tree, select).unwrap().children.first();
+        text.and_then(|text| text.text_content.clone())
+    };
+    let grouped =
+        "<select id=s><optgroup label=g><option>One  <b>more</b></optgroup><option>Two</select>";
+    assert_eq!(shown(grouped).as_deref(), Some("One more"));
+    assert_eq!(shown("<select id=s><option></select>"), None);
+}

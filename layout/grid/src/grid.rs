@@ -93,8 +93,8 @@ pub fn layout_grid(b: &mut LayoutBox, cb: Rect, positioned: Rect, ctx: &LayoutCo
     let content = b.content_box();
     for c in b.children.iter_mut().filter(|c| c.is_out_of_flow()) {
         let end = |own: Option<AlignItems>, all| match own.unwrap_or(all) {
-            AlignItems::Center => 0.5,
-            AlignItems::FlexEnd => 1.0,
+            AlignItems::Center | AlignItems::SafeCenter => 0.5,
+            AlignItems::FlexEnd | AlignItems::SafeEnd => 1.0,
             _ => 0.0,
         };
         let mut x = end(c.style.justify_self, container.justify_items);
@@ -154,6 +154,8 @@ impl Lines {
         let (lead, between) = match content {
             JustifyContent::FlexEnd => (free, 0.0),
             JustifyContent::Center => (free / 2.0, 0.0),
+            JustifyContent::SafeFlexEnd => (room, 0.0),
+            JustifyContent::SafeCenter => (room / 2.0, 0.0),
             JustifyContent::SpaceBetween if shown > 1.0 => (0.0, room / (shown - 1.0)),
             JustifyContent::SpaceAround if shown > 0.0 => (room / shown / 2.0, room / shown),
             JustifyContent::SpaceEvenly => (room / (shown + 1.0), room / (shown + 1.0)),
@@ -344,6 +346,8 @@ fn place_item(
         _ => match align {
             AlignItems::Center => free / 2.0,
             AlignItems::FlexEnd => free,
+            AlignItems::SafeCenter => free.max(0.0) / 2.0,
+            AlignItems::SafeEnd => free.max(0.0),
             _ => 0.0,
         },
     };
