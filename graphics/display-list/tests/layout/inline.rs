@@ -182,3 +182,17 @@ fn many_inline_boxes_in_one_block_are_placed_quickly() {
     let taken = start.elapsed();
     assert!(taken.as_secs() < 20, "{taken:?}");
 }
+
+#[test]
+fn an_inline_element_has_one_rectangle_on_a_line() {
+    // `check` asks for a single rectangle; the text in it has its own. The font is 819 above
+    // and 41 below the baseline of 1024 units: 51 + 3 px, in the middle of the line.
+    check(
+        "#p { font-size: 64px; line-height: 100px }",
+        "<div id=p>\u{2022}<b id=b>\u{2022}\u{2022}</b></div>",
+        &[
+            ("p", [0.0, 0.0, 600.0, 100.0]),
+            ("b", [35.875, 23.0, 71.75, 54.0]),
+        ],
+    );
+}

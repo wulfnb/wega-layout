@@ -210,11 +210,7 @@ pub(crate) fn append_inline(
         });
         return;
     }
-    let owner = if b.box_type == BoxType::Text {
-        owner.or(b.node)
-    } else {
-        b.node.or(owner)
-    };
+    let owner = b.node.or(owner);
     let alpha = alpha
         * if b.box_type == BoxType::Text {
             1.0
